@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { sendAll } from "@/lib/email";
 import { parseEnv } from "@/lib/env";
+import { clientIp } from "@/lib/guard";
 import { csvCell, markdown } from "@/lib/text";
 
 describe("markdown", () => {
@@ -14,6 +15,17 @@ describe("markdown", () => {
 describe("csvCell", () => {
   it.each(["=1+1", "+1", "-1", "@x", "\t=1", " =1"])("neutralises %j", (v) => expect(csvCell(v)).toBe(`"'${v}"`));
   it("escapes quotes", () => expect(csvCell('a "b"')).toBe('"a ""b"""'));
+});
+
+describe("clientIp", () => {
+  const req = (headers: Record<string, string>) => new Request("http://api.test", { headers });
+  it("prefers Cloudflare's header", () =>
+    expect(clientIp(req({ "cf-connecting-ip": "198.51.100.1", "x-forwarded-for": "203.0.113.7" }))).toBe(
+      "198.51.100.1",
+    ));
+  it("falls back to the last x-forwarded-for entry", () =>
+    expect(clientIp(req({ "x-forwarded-for": "10.0.0.1, 203.0.113.7" }))).toBe("203.0.113.7"));
+  it("returns unknown without either header", () => expect(clientIp(req({}))).toBe("unknown"));
 });
 
 describe("email", () => {

@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kr-tech-api",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    // node:crypto and Buffer
+    "nodejs_compat",
+    // fetch() to Supabase, Turnstile and Resend
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Must match "name" above
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "kr-tech-api"
+    }
+  ],
+  "vars": {
+    // Worker vars win over values compiled in from .env files. Never run demo mode on Cloudflare.
+    // .dev.vars can override this for `npm run preview` only.
+    "DEMO_MODE": "false"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

@@ -3,8 +3,14 @@ import { env } from "./env";
 import { ApiError } from "./http";
 import { store } from "./store";
 
-/** The proxy in front of the API sets this header, so the last entry is the one to trust. */
-const clientIp = (req: Request) => req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
+/**
+ * Cloudflare sets cf-connecting-ip to the visitor's address and overwrites any value the client sent.
+ * Elsewhere, the proxy in front of the API appends to x-forwarded-for, so its last entry is the one to trust.
+ */
+export const clientIp = (req: Request) =>
+  req.headers.get("cf-connecting-ip")?.trim() ||
+  req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ||
+  "unknown";
 
 export async function limit(req: Request, action: string, max: number, windowSeconds: number) {
   // Store a keyed hash, not the address itself.
